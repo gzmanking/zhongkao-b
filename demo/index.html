@@ -449,8 +449,8 @@ footer{text-align:center;font-size:10.5px;color:var(--ink3);padding:18px 0 4px;l
         </div>
       </details>
       <footer>
-<div style="font-size:11.5px;line-height:1.8;color:#8A5A10;background:#FDF6EC;border:1px solid #F0DCBC;border-radius:8px;padding:8px 10px;margin-bottom:8px">试用版：只显示官方公开字段（2026 最低分、招生计划、末位志愿）；分数差、加权对比、达线年数、估算把握、2027 推算、逐位判定与理由全部锁定。清单只展开前 8 所、诊断只展开前 3 格；推荐每套只开第 1 位的名称与官方字段、第 2 位只留名称、第 3—6 位不展开；三年位次整页不展示。完整内容在正式版（需访问码）。</div>
-        <div id="ver">D.B034#062.DEMO.20261217 · 试用版：只开官方字段，结论与推算全锁</div>
+<div style="font-size:11.5px;line-height:1.8;color:#8A5A10;background:#FDF6EC;border:1px solid #F0DCBC;border-radius:8px;padding:8px 10px;margin-bottom:8px">试用版：只显示官方公开字段（2026 最低分、招生计划、末位志愿、外区计划）；分数差、加权对比、达线年数、估算把握、2027 推算、逐位判定与理由全部锁定。清单只展开前 8 所、诊断只保留六格选择、推荐每套只开第 1 位的名称与官方字段（第 2 位只留名称、第 3—6 位不展开）；三年位次整页不展示。完整内容在正式版（需访问码）。</div>
+        <div id="ver">D.B034#063.DEMO.20261217 · 试用版：只开官方字段，结论与推算全锁</div>
         <div id="vv" style="margin-top:3px"></div>
         <div style="margin-top:4px">数据取自广州市招考办公开结果：2024–2026 录取分数、2026 招生计划、2026 分数段统计表</div>
         <div style="margin-top:4px" id="legal">非官方声明：本页与广州市教育局、广州市招生考试委员会办公室无隶属、授权或合作关系；本页只使用 2026 及以前实际录取分数，不猜下一年的分数线，不构成录取承诺。<br>隐私：本页不收集姓名、手机号、学籍号；分数、区、身份、初中和居住社区仅保存在本机。不使用访问码；访问计数仅记录累计次数，不用于身份识别。<br><b>隐私政策：</b><a href="https://gz-assistant-legal.pages.dev/privacy.html" style="color:inherit;text-decoration:underline" rel="noopener">查看全文</a></div>
@@ -509,7 +509,7 @@ const OWNER_H="";
 const OWNER_E="";
 const KSALT=new Uint8Array([98,206,151,109,221,255,198,93,234,173,110,40,57,245,198,108]);
 const NITER=20000;
-const KEYS_JS="https://gzmanking.github.io/zhongkao-a/keys.js";
+const KEYS_JS="https://gzmanking.github.io/zhongkao-b/keys.js";
 let KEYS=[];
 function loadKeys(){
   return new Promise(function(res,rej){
@@ -3506,204 +3506,244 @@ render();
 </style>
 <script>
 (function(){
-  function lockBar(txt){
-    return '<div class="dlk">'+txt+'</div>';
-  }
-  function tag(txt){ return '<span class="dlk-s">'+txt+'</span>'; }
-  function trimItems(boxId,keep,txtFn,cls){
-    var box=document.getElementById(boxId); if(!box) return;
-    var items=box.querySelectorAll('.'+cls); if(!items.length) return;
-    var total=items.length; if(total<=keep) return;
-    for(var i=keep;i<total;i++){ if(items[i].parentNode) items[i].parentNode.removeChild(items[i]); }
-    var secs=box.querySelectorAll('.sec');
-    for(var s2=0;s2<secs.length;s2++){
-      var sec=secs[s2], nx=sec.nextElementSibling, has=false;
-      while(nx && !nx.classList.contains('sec')){
-        if(nx.classList && nx.classList.contains(cls)){ has=true; break; }
-        nx=nx.nextElementSibling;
-      }
-      if(!has && sec.parentNode) sec.parentNode.removeChild(sec);
-    }
-    var card=box.querySelector('.card')||box;
-    card.insertAdjacentHTML('beforeend', lockBar(txtFn(total)));
-  }
-  window.__demoTrim=trimItems;
+  var T={
+    page:'这一页的深度演算、D0/D1/Dfit 档数、候选条数、梯度断点与逐位承接属正式版；试用版只保留条件输入与官方字段。',
+    grp:'这一组的整体结构判断、按 2026 回放走到第几位、缺口提示与止损建议属正式版；试用版只保留六格选择与官方字段。',
+    box:'这一位能不能投档、差多少分、把握与逐位理由属正式版；试用版只保留校名与官方字段。',
+    cell:'这一位的顺序理由、把握与末位余量属正式版；试用版只保留校名与官方字段。',
+    open:'这一位的学校、分数、名额与该位理由在正式版。',
+    rank:'逐校三年位次、年份柱与层判断属正式版；试用版不展示这一页。'
+  };
+  var RISK=/D0|D1|Dfit|候选\s*\d|候选数|把握|断点|回放|有效位置|止损|被截|走到第|离档线|加权参考|分差|三年均/;
+  function E(t){return (t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function bar(k,tagTxt){return '<div class="dlk"><span class="dlk-s">'+(tagTxt||'已锁')+'</span>'+T[k]+'</div>';}
+  function tx(e){return ((e&&e.innerText)||'').replace(/\s+/g,' ');}
+  function isDlk(e){return e&&e.classList&&e.classList.contains('dlk');}
+  function hasField(e){return !!(e&&e.querySelectorAll&&e.querySelectorAll('select,input,textarea').length);}
+  function isCtrl(e){return !!(e&&(/^(SELECT|INPUT|TEXTAREA|BUTTON|OPTION|LABEL)$/.test(e.tagName||'')||(e.querySelector&&e.querySelector('button,select,input,textarea'))));}
 
-  /* 第 2 页：清单卡片 —— 只留官方末位与计划，其余锁 */
-  function maskRec(r){
-    if(r.getAttribute('data-dmask')) return;
-    var sub=r.querySelector('.sub');
-    if(sub){
-      var first=(sub.innerHTML.split('<br>')[0]||'').trim();
-      var keep=first?'<div style="color:#3E4959">'+first+'</div>':'';
-      sub.innerHTML=keep
-        +'<div class="dlk" style="margin-top:6px">'+tag('已锁')+'你与该校的分数差、与加权 W 的对比、近三年达线年数、年度极差、2027 推算与结论标签：试用版锁定。</div>';
-    }
-    var ws=[]; r.querySelectorAll('div').forEach(function(d){
-      var t=(d.textContent||'').trim();
-      if(/^W\s+[0-9]/.test(t)) ws.push(d);
-    });
-    ws.forEach(function(d){ if(d.parentNode) d.parentNode.removeChild(d); });
-    r.setAttribute('data-dmask','1');
-  }
-
-  /* 第 4 页：推荐三套 —— 每套第 1 位开名称+官方字段，第 2 位只名称，第 3—6 位不展开 */
-  function maskCell(cell,pos){
-    if(cell.getAttribute('data-dmask')) return;
-    var posTxt='第 '+pos+' 位';
-    var nameBtn=cell.querySelector('.v34-name');
-    var name=nameBtn?(nameBtn.textContent||'').replace(/详情/g,'').trim():'';
-    if(pos===1){
-      cell.querySelectorAll('.v34-kpi.chance').forEach(function(e){ e.remove(); });
-      var st=cell.querySelector('.v34-state'); if(st) st.remove();
-      var on=cell.querySelector('.v34-oneline');
-      if(on) on.outerHTML='<div class="dlk">'+tag('已锁')+'这一位是否可能投档、末位余量与逐位理由：试用版锁定。</div>';
-      /* 第 1 位保留详情按钮：弹窗已被改为只输出官方三项 + 锁条 */
-      if(nameBtn){
-        nameBtn.removeAttribute('onclick');
-        var go=nameBtn.querySelector('.v34-go'); if(go) go.remove();
-      }
-    }else if(pos===2){
-      cell.innerHTML='<div class="v34-row1"><span class="v34-pos">'+posTxt+'</span>'
-        +'<span class="v34-name" style="cursor:default">'+name+'</span></div>'
-        +'<div class="dlk">'+tag('已锁')+'第 2 位的分数线、名额、达线与把握、详情：试用版只留学校名称。</div>';
-    }else{
-      cell.innerHTML='<div class="v34-row1"><span class="v34-pos">'+posTxt+'</span></div>'
-        +'<div class="dlk">'+tag('未开放')+'第 '+pos+' 位：学校、分数、名额与该位理由在正式版。</div>';
-    }
-    cell.setAttribute('data-dmask','1');
-  }
-
-  /* 第 3 页：诊断格 —— 只留“第 N 位 + 校名 + 2026 最低分” */
-  function maskVbox(v){
-    if(v.getAttribute('data-dmask')) return;
-    var vt=v.querySelector('.vt'), vn=v.querySelector('.vn');
-    var txt=v.innerHTML, m=/2026[^0-9]{0,8}(\d{3})/.exec(txt);
-    var keep=(vt?'<div class="vt">'+vt.textContent+'</div>':'')
-      +(vn?'<div class="vn">'+vn.textContent+'</div>':'')
-      +(m?'<div style="font-size:11.5px;color:#5B6B80;margin-top:4px">2026 最低分 <b>'+m[1]+'</b> 分</div>':'');
-    v.innerHTML=keep+'<div class="dlk">'+tag('已锁')+'分数差、达线年数、风险判定、止损与调整建议：试用版锁定。</div>';
-    v.setAttribute('data-dmask','1');
-  }
-
-  function maskB3Text(){
-    var box=document.getElementById('b3'); if(!box) return;
-    var SKIP={v0:1,v34ManualScopeNote:1,r3:1};
-    var KW=/(同档\s*D0|放宽一档|当前\s*Dfit|候选\s*\d+\s*条|离档线)/;
-    var shown=false;
-    [].slice.call(box.children).forEach(function(card){
-      [].slice.call(card.children).forEach(function(ch,i){
-        if(i===0) return;
-        if(ch.id && SKIP[ch.id]) return;
-        if(ch.querySelectorAll('select,input,button,textarea').length) return;
-        if(ch.querySelector('.vbox')) return;
-        if(ch.getAttribute('data-dlock')) return;
-        var t=(ch.textContent||'').replace(/\s+/g,' ');
-        if(t.length<24 && !KW.test(t)) return;
-        if(!shown){
-          ch.innerHTML=lockBar('深度演算过程、候选条数与判定理由属于正式版；这里只保留输入项与官方字段。');
-          ch.setAttribute('data-dlock','1'); shown=true;
-        }else{
-          ch.innerHTML='<div style="height:6px"></div>';
+  /* ---- 可报清单 #b2 ---- */
+  function sanB2(){
+    var b2=document.getElementById('b2'); if(!b2) return;
+    [].slice.call(b2.querySelectorAll('.card')).forEach(function(card){
+      [].slice.call(card.children).forEach(function(ch){
+        if(ch.classList&&ch.classList.contains('title')) return;
+        if(isCtrl(ch)||ch.querySelectorAll('select,input').length) return;
+        var t=tx(ch); if(!t) return;
+        if(/达线率乘名额折扣|达线年数|把握度|名额折扣/.test(t)&&!isDlk(ch)&&!ch.getAttribute('dz')){
+          ch.style.display='none'; ch.setAttribute('dz','1');
         }
+      });
+    });
+    var recs=[].slice.call(b2.querySelectorAll('.rec'));
+    if(recs.length>8){
+      var total=recs.length;
+      for(var i=8;i<total;i++){ if(recs[i].parentNode) recs[i].parentNode.removeChild(recs[i]); }
+      var card=b2.querySelector('.card')||b2;
+      if(!card.querySelector('.dlk')){
+        card.insertAdjacentHTML('beforeend','<div class="dlk"><span class="dlk-s">已锁</span>本次筛出 <b>'+total+'</b> 所，试用版只展开前 8 张；其余 <b>'+(total-8)+'</b> 所与本页的分差、达线判断在正式版。</div>');
+      }
+    }
+    recs.slice(0,8).forEach(function(r){
+      if(!r||!r.parentNode||r.getAttribute('dz')) return;
+      var sub=r.querySelector('.sub');
+      if(sub){
+        var first=(sub.innerHTML.split('<br>')[0]||'').trim();
+        sub.innerHTML=(first?'<div style="color:#3E4959">'+first+'</div>':'')+bar('cell');
+        r.querySelectorAll('div').forEach(function(d){
+          var t=(d.textContent||'').trim();
+          if(/^W\s+[0-9]/.test(t)&&d.parentNode) d.parentNode.removeChild(d);
+        });
+      }
+      r.setAttribute('dz','1');
+    });
+  }
+
+  /* ---- 诊断 #b3：非输入区块一律收成锁条 ---- */
+  function sanVbox(v){
+    if(!v||v.getAttribute('dz')) return;
+    var t=tx(v), mPos=/第\s*(\d+)\s*(?:位|志愿)/.exec(t), n=v.querySelector('.vn');
+    if(!mPos||!n) return;
+    var line=/2026\s*线\s*(\d{3})/.exec(t), last=/末位分\s*(\d{3})/.exec(t);
+    var vil=/末位第\s*(\d+)\s*志愿/.exec(t), plan=/2026\s*计划\s*(\d+)\s*人/.exec(t);
+    var f=[];
+    if(line) f.push('2026 最低分 <b>'+line[1]+'</b>');
+    if(last&&last[1]!==(line?line[1]:'')) f.push('末位分 <b>'+last[1]+'</b>');
+    if(vil) f.push('末位第 <b>'+vil[1]+'</b> 志愿');
+    if(plan) f.push('计划 <b>'+plan[1]+'</b> 人');
+    var nm=n.textContent.replace(/\s+/g,' ').trim().replace(/(公办|民办)$/,'　$1');
+    v.innerHTML='<div class="vt">第 '+mPos[1]+' 位</div><div class="vn">'+E(nm)+'</div>'
+      +(f.length?'<div style="font-size:11.5px;color:#5B6B80;margin-top:4px;line-height:1.85">'+f.join('　·　')+'</div>':'')
+      +bar('box');
+    v.setAttribute('dz','1');
+  }
+
+  function stripSelect(sel){
+    [].slice.call(sel.options).forEach(function(o){
+      var t=o.textContent;
+      var c=t.replace(/\[[^\]]*\]/g,function(br){
+        if(/本区/.test(br)) return '[本区]';
+        if(/外区/.test(br)) return '[外区]';
+        if(/全市/.test(br)) return '[全市]';
+        if(/随迁/.test(br)) return '[随迁]';
+        return '';
+      })
+            .replace(/[（(]?\s*比(你|它)?\s*(高|低)[^，。；)）]*/g,'').replace(/差\s*\d+\s*分/g,'')
+            .replace(/达线|未达线|高一档|低一档/g,'');
+      if(c!==t){ o.textContent=c.replace(/[，,]\s*[，,]/g,'，').replace(/\s{2,}/g,' ').replace(/\s*[（(]\s*[）)]/g,'').trim(); }
+    });
+  }
+
+  function sanPanel(){
+    var b3=document.getElementById('b3'); if(!b3) return;
+    var r3=document.getElementById('r3');
+    if(r3){
+      [].slice.call(r3.querySelectorAll('.vbox')).forEach(sanVbox);
+      [].slice.call(r3.children).forEach(function(ch){
+        if(ch.classList.contains('vbox')||isDlk(ch)||ch.getAttribute('dz')) return;
+        var t=tx(ch); if(!t||t.length<=24) return;
+        var title=ch.querySelector('.title');
+        ch.innerHTML=(title?title.outerHTML:'')+bar('grp');
+        ch.setAttribute('dz','1');
+      });
+    }
+    [].slice.call(b3.querySelectorAll('.card')).forEach(function(p){
+      if(p.id==='r3'||p.getAttribute('dz')) return;
+      if(!hasField(p)){
+        var t0=tx(p);
+        if(!RISK.test(t0)) return;
+        var ti=p.querySelector('.title');
+        p.innerHTML=(ti?ti.outerHTML:'')+bar('page');
+        p.setAttribute('dz','1');
+        return;
+      }
+      /* 含输入的面板：留一根锁说明 + 输入项，其余推算块整体隐藏 */
+      if(!p.__toplock && p.parentElement===b3){
+        var title=p.querySelector('.title');
+        var anchor=title?title.nextElementSibling:p.firstElementChild;
+        var html=bar('page');
+        if(anchor) anchor.insertAdjacentHTML('beforebegin',html);
+        else p.insertAdjacentHTML('afterbegin',html);
+        p.__toplock=1;
+      }
+      [].slice.call(p.children).forEach(function(ch){
+        if(ch.id==='r3'||ch.classList.contains('dlk')||ch.classList.contains('title')||ch.getAttribute('dz')) return;
+        if(hasField(ch)){
+          [].slice.call(ch.querySelectorAll('select')).forEach(stripSelect);
+          [].slice.call(ch.querySelectorAll('.vbox')).forEach(sanVbox);
+          [].slice.call(ch.children).forEach(function(g){
+            if(isCtrl(g)||hasField(g)||isDlk(g)||g.classList.contains('title')||g.getAttribute('dz')) return;
+            var t=tx(g); if(!t||t.length<18) return;
+            g.style.display='none'; g.setAttribute('dz','1');
+          });
+          return;
+        }
+        if(hasField(ch)) return;
+        var t=tx(ch);
+        if(!t) return;
+        if(/历史承接候选/.test(t)){ ch.style.display='none'; ch.setAttribute('dz','1'); return; }
+        if(t.length<=26 && !RISK.test(t)) return;
+        ch.style.display='none'; ch.setAttribute('dz','1');
       });
     });
   }
 
-  function sealR3(){
-    var r=document.getElementById('r3'); if(!r) return;
-    var t=(r.innerText||'');
-    if(t.indexOf('逐位判定、被截原因')>=0) return;
-    if(!/(有效|被截|分数不够|回放会走到第|达线|把握|止损|废票)/.test(t)) return;
-    r.innerHTML=lockBar('逐位判定、被截原因、按 2026 回放走到第几位、整体诊断与止损建议属于正式版；试用版只保留输入项。');
+  /* ---- 推荐三套 #b4：位号一律取单元格自带的真实志愿位 ---- */
+  function sanCells(){
+    var cells=[].slice.call(document.querySelectorAll('#b4 .v34-cell'));
+    cells.forEach(function(c){
+      if(c.getAttribute('dz')) return;
+      var pe=c.querySelector('.v34-pos');
+      var pos=pe?parseInt((pe.textContent||'').replace(/[^0-9]/g,''),10):0;
+      if(!pos){
+        var sibs=[].slice.call(c.parentNode.querySelectorAll('.v34-cell'));
+        pos=sibs.indexOf(c)+1;
+      }
+      var nb=c.querySelector('.v34-name');
+      var name=nb?nb.textContent.replace(/详情/g,'').replace(/\s+/g,' ').trim():'';
+      name=name.replace(/(公办|民办)$/,'　$1');
+      if(pos===1){
+        c.querySelectorAll('.v34-kpi.chance').forEach(function(e){ e.remove(); });
+        var st=c.querySelector('.v34-state'); if(st) st.remove();
+        var on=c.querySelector('.v34-oneline');
+        if(on) on.outerHTML=bar('cell');
+        if(nb){ nb.removeAttribute('onclick'); var go=nb.querySelector('.v34-go'); if(go) go.remove(); }
+        [].slice.call(c.querySelectorAll('div')).forEach(function(d){
+          if(d.querySelector('div')||d===c) return;
+          var t=(d.textContent||'').trim();
+          if(/^W\s+[0-9]|你\s*[+\-]\d|三年均|把握|分差/.test(t)&&d.parentNode) d.parentNode.removeChild(d);
+        });
+        if(!c.querySelector('.dlk')) c.insertAdjacentHTML('beforeend',bar('cell'));
+      }else if(pos===2){
+        c.innerHTML='<div class="v34-row1"><span class="v34-pos">第 '+pos+' 位</span>'
+          +'<span class="v34-name" style="cursor:default">'+E(name)+'</span></div>'+bar('cell');
+      }else{
+        c.innerHTML='<div class="v34-row1"><span class="v34-pos">第 '+pos+' 位</span></div>'
+          +'<div class="dlk"><span class="dlk-s">未开放</span>第 '+pos+' 位：'+T.open+'</div>';
+      }
+      c.setAttribute('dz','1');
+    });
   }
 
-  function watchR3(){
-    var r=document.getElementById('r3'); if(!r) return;
-    if(!r.__lockObs){
-      var mo=new MutationObserver(function(){ sealR3(); });
-      mo.observe(r,{childList:true,subtree:true});
-      r.__lockObs=mo;
-    }
-    sealR3();
+  /* ---- 推荐页的套内提示与建议 ---- */
+  function sanB4hint(){
+    var b4=document.getElementById('b4'); if(!b4) return;
+    var seen=[];
+    [].slice.call(b4.querySelectorAll('*')).forEach(function(e){
+      if(isCtrl(e)||e.children.length>3||isDlk(e)||e.getAttribute('dz')) return;
+      if(e.querySelectorAll('select,input,button').length) return;
+      var t=tx(e); if(!t||t.length<24) return;
+      if(/字段回放|互不顶替|适度前置|建议保留本区|相对集中/.test(t)){
+        var p=e.parentElement;
+        if(seen.indexOf(p)>=0){ e.style.display='none'; e.setAttribute('dz','1'); return; }
+        seen.push(p);
+        e.innerHTML='<div class="dlk"><span class="dlk-s">已锁</span>这一套的回放路径、外区名额集中度与调整建议属正式版；试用版只保留校名与官方字段。</div>';
+        e.setAttribute('dz','1');
+      }
+    });
   }
 
-  function maskAll(){
-    maskB3Text();
-    watchR3();
-    if(!window.__dHook){
-      document.addEventListener('change',function(){ setTimeout(function(){ sealR3(); maskB3Text(); },0); },true);
-      document.addEventListener('click',function(){ setTimeout(function(){ sealR3(); maskB3Text(); },0); },true);
-      window.__dHook=1;
-    }
-    window.__dExpose={sealR3:sealR3,maskAll:maskAll,watchR3:watchR3};
-    if(!window.__dPoll){window.__dPoll=setInterval(function(){watchR3();maskB3Text();},300);}
-    var b2=document.getElementById('b2'); if(b2) b2.querySelectorAll('.rec').forEach(maskRec);
-    var b3=document.getElementById('b3'); if(b3) b3.querySelectorAll('.vbox').forEach(maskVbox);
-    var cells=document.querySelectorAll('#b4 .v34-cell');
-    for(var i=0;i<cells.length;i++) maskCell(cells[i],(i%6)+1);
-    var th=document.getElementById('v34taphint');
-    if(th && !th.getAttribute('data-dmask')){
-      th.innerHTML='<div class="th-txt"><b>试用版只保留官方字段。</b>学校名称、2026 最低分、末位志愿、招生计划是官方公开数据；达线估算、把握度、逐位判定与理由属于正式版。</div>'
-        +'<button type="button" class="th-ok" onclick="v34DismissTapHint()">知道了</button>';
-      th.setAttribute('data-dmask','1');
-    }
+  /* ---- 三年位次 #b5 ---- */
+  function sanB5(){
+    var b5=document.getElementById('b5'); if(!b5||b5.querySelector('.dlk')) return;
+    b5.innerHTML='<div class="card"><div class="title"><i>5</i>三年位次</div>'
+      +'<div class="small" style="line-height:1.9;color:#5F6B7A">这一页用三年录取位次判断学校层次是否稳定，属于正式版内容。</div>'
+      +bar('rank')+'</div>';
   }
 
-  /* 详情弹窗：只留校名与官方三项 */
+  /* ---- 详情弹窗：只留校名与官方三项 ---- */
   var __od=v34OpenCardDetail;
   v34OpenCardDetail=function(id){
     var d=window.__v34DetailStore&&__v34DetailStore[id];
     if(!d){ return __od.apply(this,arguments); }
     var h=d.html||'';
-    var line=/2026 线 (\d+)/.exec(h), last=/末位分 (\d+)/.exec(h), vil=/末位第 (\d+) 志愿/.exec(h);
+    var line=/2026 线 (\d+)/.exec(h), last=/末位分 (\d+)/.exec(h), vil=/末位第 (\d+) 志愿/.exec(h), plan=/计划 (\d+) 人/.exec(h);
     var off='<div style="line-height:1.95;font-size:12px;color:#3E4959">'
       +(line?'2026 最低分 <b>'+line[1]+'</b> 分　':'')
       +(last?'末位分 <b>'+last[1]+'</b>　':'')
-      +(vil?'末位志愿 <b>第 '+vil[1]+' 志愿</b>':'')
+      +(vil?'末位志愿 <b>第 '+vil[1]+' 志愿</b>　':'')
+      +(plan?'计划 <b>'+plan[1]+'</b> 人':'')
       +'</div>'
-      +lockBar(tag('已锁')+'加权 W 与保守分差、外区名额占比与口径、近三年外区线、达线年数、估算把握、学校隶属推断、收费取证与完整说明：试用版锁定，正式版提供全文。');
+      +'<div class="dlk"><span class="dlk-s">已锁</span>加权 W 与保守分差、外区名额占比与口径、近三年外区线、达线年数、估算把握、学校隶属推断、收费取证与完整说明：试用版锁定，正式版提供全文。</div>';
     return v34Modal(d.title, off);
   };
 
-  var __r2=render2;
-  render2=function(){
-    __r2.apply(this,arguments);
-    trimItems('b2',8,function(n){
-      return '本次筛出 <b>'+n+'</b> 所，试用版只展开前 8 张卡片；未出现的档位与其余 '+(n>8?n-8:n)+' 所的完整卡片、分差与达线判断在正式版。';
-    },'rec');
-    maskAll();
-  };
-  var __b3=buildV3;
-  buildV3=function(){
-    __b3.apply(this,arguments);
-    trimItems('b3',3,function(n){
-      return '试用版只展开前 3 格诊断（共 <b>'+n+'</b> 格）。第 4—6 格、整体结构判断、废票与止损位在正式版提供。';
-    },'vbox');
-    maskAll();
-  };
-  var __r4=render4;
-  render4=function(){
-    __r4.apply(this,arguments);
-    maskAll();
-  };
-  var __pb=v34PlanBlock;
-  v34PlanBlock=function(){
-    var r=__pb.apply(this,arguments);
-    setTimeout(maskAll,0);
-    return r;
-  };
-  var __r5=render5;
-  render5=function(){
-    __r5.apply(this,arguments);
-    var box=document.getElementById('b5'); if(!box) return;
-    box.innerHTML='<div class="card"><div class="title"><i>5</i>三年位次</div>'
-      +'<div class="small" style="line-height:1.9;color:#5F6B7A">这一页用三年录取位次判断学校层次是否稳定，属于正式版内容。</div>'
-      +lockBar('试用版不展示逐校三年位次、年份柱与层判断；正式版按 2024—2026 三年实测分给出。')+'</div>';
-  };
-  var __rd=render;
-  render=function(){ __rd.apply(this,arguments); maskAll(); };
-  try{ render(); }catch(e){}
+  var tmr=0;
+  function schedule(){ clearTimeout(tmr); tmr=setTimeout(secure,50); }
+  function secure(){ try{ sanB2(); sanPanel(); sanCells(); sanB4hint(); sanB5(); }catch(e){} }
+  window.__demoSecure=secure;
+
+  try{
+    new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true});
+    ['change','click','input','keyup'].forEach(function(ev){ document.addEventListener(ev,schedule,true); });
+    setInterval(secure,1000);
+  }catch(e){}
+
+  var __r2=render2; render2=function(){ __r2.apply(this,arguments); schedule(); };
+  var __b3=buildV3; buildV3=function(){ __b3.apply(this,arguments); schedule(); };
+  var __r4=render4; render4=function(){ __r4.apply(this,arguments); schedule(); };
+  var __r5=render5; render5=function(){ __r5.apply(this,arguments); schedule(); };
+  var __rd=render; render=function(){ __rd.apply(this,arguments); secure(); };
 })();
 </script>
 
