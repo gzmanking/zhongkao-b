@@ -449,8 +449,8 @@ footer{text-align:center;font-size:10.5px;color:var(--ink3);padding:18px 0 4px;l
         </div>
       </details>
       <footer>
-<div style="font-size:11.5px;line-height:1.8;color:#8A5A10;background:#FDF6EC;border:1px solid #F0DCBC;border-radius:8px;padding:8px 10px;margin-bottom:8px">试用版：官方公开信息可看可点——2026 最低分、末位分/末位志愿、招生计划、外区与随迁计划、招生范围、收费与官方报考指南链接；分数差、加权 W、达线估算、2027 推算、逐位理由与回放结论锁定。清单只展开前 8 所、推荐每套开放前 2 位详情，第 3—6 位不展开；三年位次整页不展示。完整内容在正式版（需访问码）。</div>
-        <div id="ver">D.B034#064.DEMO.20261217 · 试用版：官方字段与收费公开，推算结论锁定</div>
+<div style="font-size:11.5px;line-height:1.8;color:#8A5A10;background:#FDF6EC;border:1px solid #F0DCBC;border-radius:8px;padding:8px 10px;margin-bottom:8px">试用版：官方公开信息可看可点——2026 最低分、末位分/末位志愿、招生计划、外区与随迁计划、招生范围、收费与官方报考指南链接；分数差、加权 W、达线估算、2027 推算、逐位理由与回放结论锁定。清单只展开前 8 所、推荐每套仅第 1 位可点开详情，第 2 位保留官方指标但详情锁定，第 3—6 位不展开；三年位次整页不展示。完整内容在正式版（需访问码）。</div>
+        <div id="ver">D.B034#065.DEMO.20261217 · 试用版：第1位官方字段与详情公开，其余锁定</div>
         <div id="vv" style="margin-top:3px"></div>
         <div style="margin-top:4px">数据取自广州市招考办公开结果：2024–2026 录取分数、2026 招生计划、2026 分数段统计表</div>
         <div style="margin-top:4px" id="legal">非官方声明：本页与广州市教育局、广州市招生考试委员会办公室无隶属、授权或合作关系；本页只使用 2026 及以前实际录取分数，不猜下一年的分数线，不构成录取承诺。<br>隐私：本页不收集姓名、手机号、学籍号；分数、区、身份、初中和居住社区仅保存在本机。不使用访问码；访问计数仅记录累计次数，不用于身份识别。<br><b>隐私政策：</b><a href="https://gz-assistant-legal.pages.dev/privacy.html" style="color:inherit;text-decoration:underline" rel="noopener">查看全文</a></div>
@@ -3145,7 +3145,7 @@ function v34DismissTapHint(){
 }
 function v34TapHintHtml(){
   if(v34TapHintHidden())return '';
-  return '<div class="v34-taphint" id="v34taphint"><div class="th-txt"><b>名额与达线估算已在卡片显示。</b>估算为历史达线率×名额折扣、达线年数为历史计数，均不是录取概率；点学校名称或下方按钮可看收费、外区口径与完整说明。</div>'
+  return '<div class="v34-taphint" id="v34taphint"><div class="th-txt"><b>名额与达线估算已在卡片显示。</b>估算为历史达线率×名额折扣、达线年数为历史计数，均不是录取概率；第 1 位可点学校名称或下方按钮查看收费、外区口径与完整说明；第 2 位详情试用版锁定、正式版解锁，第 3—6 位不展开。</div>'
     +'<button type="button" class="th-ok" onclick="v34DismissTapHint()">知道了</button></div>';
 }
 function v34RulesHtml(){
@@ -3511,6 +3511,7 @@ render();
     grp:'这一组的整体结构判断、按 2026 回放走到第几位、缺口提示与止损建议属正式版；试用版只保留六格选择与官方字段。',
     box:'差多少分、把握、逐位判定与理由属正式版；以下为官方公开字段。',
     cell:'顺序理由、把握与余量推算属正式版；以上为官方公开字段。',
+    cell2:'第 2 位完整详情、收费与外区口径展开、顺序理由、把握与余量推算均为试用版锁定，正式版解锁；以上为官方公开指标。',
     open:'这一位的学校、分数、名额与该位理由在正式版。',
     rank:'逐校三年位次、年份柱与层判断属正式版；试用版不展示这一页。'
   };
@@ -3711,6 +3712,27 @@ render();
     if(!c.querySelector('.dlk')) c.insertAdjacentHTML('beforeend',bar('cell'));
     c.setAttribute('dz','1');
   }
+  function lockSecondCell(c){
+    lockAssignedCell(c);
+    /* 第 2 位：表面指标保留，详情入口与校名点击全部收掉 */
+    c.querySelectorAll('.v34-detailbtn').forEach(function(e){ e.remove(); });
+    var nb=c.querySelector('.v34-name');
+    if(nb){
+      nb.removeAttribute('onclick');
+      nb.style.cursor='default';
+      nb.style.color='#44506A';
+      nb.style.textDecoration='none';
+      var go=nb.querySelector('.v34-go'); if(go) go.remove();
+    }
+    [].slice.call(c.querySelectorAll('a,button')).forEach(function(e){
+      if(e.classList.contains('v34-detailbtn')) return;
+      if(e.tagName==='A' && e.target==='_blank') return; /* 官方来源外链保留 */
+      e.removeAttribute('onclick');
+    });
+    var dlk=c.querySelector('.dlk');
+    if(dlk) dlk.innerHTML='<span class="dlk-s">试用版锁定</span>'+T.cell2;
+    c.setAttribute('dz','1');
+  }
   function openCell(c,pos){
     c.innerHTML='<div class="v34-row1"><span class="v34-pos">第 '+pos+' 位</span></div>'
       +'<div class="dlk"><span class="dlk-s">未开放</span>第 '+pos+' 位：'+T.open+'</div>';
@@ -3728,7 +3750,8 @@ render();
       }
       var nb=c.querySelector('.v34-name');
       var name=nb?nb.textContent.replace(/详情|公办|民办|民办公费班|中外合作[^<]*|综合高中|港澳台班/g,'').replace(/\s+/g,'').trim():'';
-      if(pos<=2&&name){ lockAssignedCell(c); }
+      if(pos===1&&name){ lockAssignedCell(c); }
+      else if(pos===2&&name){ lockSecondCell(c); }
       else { openCell(c,pos); }
     });
   }
