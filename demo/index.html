@@ -449,8 +449,8 @@ footer{text-align:center;font-size:10.5px;color:var(--ink3);padding:18px 0 4px;l
         </div>
       </details>
       <footer>
-<div style="font-size:11.5px;line-height:1.8;color:#8A5A10;background:#FDF6EC;border:1px solid #F0DCBC;border-radius:8px;padding:8px 10px;margin-bottom:8px">试用版：只显示官方公开字段（2026 最低分、招生计划、末位志愿、外区计划）；分数差、加权对比、达线年数、估算把握、2027 推算、逐位判定与理由全部锁定。清单只展开前 8 所、诊断只保留六格选择、推荐每套只开第 1 位的名称与官方字段（第 2 位只留名称、第 3—6 位不展开）；三年位次整页不展示。完整内容在正式版（需访问码）。</div>
-        <div id="ver">D.B034#063.DEMO.20261217 · 试用版：只开官方字段，结论与推算全锁</div>
+<div style="font-size:11.5px;line-height:1.8;color:#8A5A10;background:#FDF6EC;border:1px solid #F0DCBC;border-radius:8px;padding:8px 10px;margin-bottom:8px">试用版：官方公开信息可看可点——2026 最低分、末位分/末位志愿、招生计划、外区与随迁计划、招生范围、收费与官方报考指南链接；分数差、加权 W、达线估算、2027 推算、逐位理由与回放结论锁定。清单只展开前 8 所、推荐每套开放前 2 位详情，第 3—6 位不展开；三年位次整页不展示。完整内容在正式版（需访问码）。</div>
+        <div id="ver">D.B034#064.DEMO.20261217 · 试用版：官方字段与收费公开，推算结论锁定</div>
         <div id="vv" style="margin-top:3px"></div>
         <div style="margin-top:4px">数据取自广州市招考办公开结果：2024–2026 录取分数、2026 招生计划、2026 分数段统计表</div>
         <div style="margin-top:4px" id="legal">非官方声明：本页与广州市教育局、广州市招生考试委员会办公室无隶属、授权或合作关系；本页只使用 2026 及以前实际录取分数，不猜下一年的分数线，不构成录取承诺。<br>隐私：本页不收集姓名、手机号、学籍号；分数、区、身份、初中和居住社区仅保存在本机。不使用访问码；访问计数仅记录累计次数，不用于身份识别。<br><b>隐私政策：</b><a href="https://gz-assistant-legal.pages.dev/privacy.html" style="color:inherit;text-decoration:underline" rel="noopener">查看全文</a></div>
@@ -3509,8 +3509,8 @@ render();
   var T={
     page:'这一页的深度演算、D0/D1/Dfit 档数、候选条数、梯度断点与逐位承接属正式版；试用版只保留条件输入与官方字段。',
     grp:'这一组的整体结构判断、按 2026 回放走到第几位、缺口提示与止损建议属正式版；试用版只保留六格选择与官方字段。',
-    box:'这一位能不能投档、差多少分、把握与逐位理由属正式版；试用版只保留校名与官方字段。',
-    cell:'这一位的顺序理由、把握与末位余量属正式版；试用版只保留校名与官方字段。',
+    box:'差多少分、把握、逐位判定与理由属正式版；以下为官方公开字段。',
+    cell:'顺序理由、把握与余量推算属正式版；以上为官方公开字段。',
     open:'这一位的学校、分数、名额与该位理由在正式版。',
     rank:'逐校三年位次、年份柱与层判断属正式版；试用版不展示这一页。'
   };
@@ -3521,6 +3521,50 @@ render();
   function isDlk(e){return e&&e.classList&&e.classList.contains('dlk');}
   function hasField(e){return !!(e&&e.querySelectorAll&&e.querySelectorAll('select,input,textarea').length);}
   function isCtrl(e){return !!(e&&(/^(SELECT|INPUT|TEXTAREA|BUTTON|OPTION|LABEL)$/.test(e.tagName||'')||(e.querySelector&&e.querySelector('button,select,input,textarea'))));}
+
+  function __normN(n){ return String(n||'').replace(/详情/g,'').replace(/\s+/g,''); }
+  function __matchIn(arr,name){
+    if(!arr||!arr.length) return null;
+    var i,nn,best=null,bl=0;
+    for(i=0;i<arr.length;i++){ if(__normN(arr[i].n)===name) return arr[i]; }
+    for(i=0;i<arr.length;i++){
+      nn=__normN(arr[i].n);
+      if(nn&&(nn.indexOf(name)>=0||name.indexOf(nn)>=0)&&nn.length>bl){best=arr[i];bl=nn.length;}
+    }
+    return best;
+  }
+  function findX(name){
+    name=__normN(name);
+    if(!name) return null;
+    var mapped=null, raw=null;
+    try{ mapped=__matchIn(window.__POOL3||[],name); }catch(e){}
+    if(!mapped){ try{ mapped=__matchIn((typeof pool==='function'?pool():[]),name); }catch(e){} }
+    if(typeof SCH!=='undefined'&&SCH){ raw=__matchIn(SCH,name); }
+    if(mapped&&raw){ var m={}; for(var k in raw)m[k]=raw[k]; for(var k2 in mapped)m[k2]=mapped[k2]; return m; }
+    return mapped||raw;
+  }
+  function feePub(x,clamp){
+    try{
+      var f=(typeof schoolFee==='function')?schoolFee(x):null;
+      if(!f||!f.text) return '';
+      var link=f.url?(' <a href="'+f.url+'" target="_blank" rel="noopener" style="color:#2C5F8A;white-space:nowrap">'+(f.pg?('官方指南P'+f.pg):'官方报考指南')+'</a>'):'';
+      var sty=clamp?' style="font-size:11px;color:#5B6B80;line-height:1.7;margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden"':' style="font-size:12px;color:#44506A;line-height:1.85;margin-top:8px"';
+      return '<div'+sty+' title="'+E(f.text)+'"><b>收费：</b>'+E(f.text)+link+'</div>';
+    }catch(e){return '';}
+  }
+  function scopePub(x){ try{ return (typeof v34Scope==='function')?v34Scope(x).label:''; }catch(e){ return ''; } }
+  function chip(k,v){ return '<span class="v34-kpi">'+k+'<b>'+E(String(v))+'</b></span>'; }
+  function factsKpis(x){
+    var h='';
+    if(!x) return h;
+    if(x.lo!=null&&x.lo!=='') h+=chip('2026最低分',x.lo);
+    if(x.last!=null&&x.last!==''&&String(x.last)!==String(x.lo)) h+=chip('末位分',x.last);
+    if(x.vil) h+=chip('末位志愿','第'+x.vil+'志愿');
+    if(x.q!=null&&x.q!=='') h+=chip('计划',x.q+'人');
+    if(x.oq!=null&&x.oq!=='') h+=chip('外区计划',x.oq==='不限'?'不限':x.oq+'人');
+    if(x.sq!=null&&x.sq!=='') h+=chip('随迁计划',x.sq+'人');
+    return h;
+  }
 
   /* ---- 可报清单 #b2 ---- */
   function sanB2(){
@@ -3564,16 +3608,24 @@ render();
     if(!v||v.getAttribute('dz')) return;
     var t=tx(v), mPos=/第\s*(\d+)\s*(?:位|志愿)/.exec(t), n=v.querySelector('.vn');
     if(!mPos||!n) return;
-    var line=/2026\s*线\s*(\d{3})/.exec(t), last=/末位分\s*(\d{3})/.exec(t);
-    var vil=/末位第\s*(\d+)\s*志愿/.exec(t), plan=/2026\s*计划\s*(\d+)\s*人/.exec(t);
-    var f=[];
-    if(line) f.push('2026 最低分 <b>'+line[1]+'</b>');
-    if(last&&last[1]!==(line?line[1]:'')) f.push('末位分 <b>'+last[1]+'</b>');
-    if(vil) f.push('末位第 <b>'+vil[1]+'</b> 志愿');
-    if(plan) f.push('计划 <b>'+plan[1]+'</b> 人');
-    var nm=n.textContent.replace(/\s+/g,' ').trim().replace(/(公办|民办)$/,'　$1');
+    var nm=n.textContent.replace(/\s+/g,' ').trim();
+    var x=findX(nm);
+    var kpis=factsKpis(x), extra='';
+    if(!kpis){
+      var line=/2026\s*线\s*(\d{3})/.exec(t), last=/末位分\s*(\d{3})/.exec(t);
+      var vil=/末位第\s*(\d+)\s*志愿/.exec(t), plan=/2026\s*计划\s*(\d+)\s*人/.exec(t);
+      var f=[];
+      if(line) f.push('2026 最低分 <b>'+line[1]+'</b>');
+      if(last&&last[1]!==(line?line[1]:'')) f.push('末位分 <b>'+last[1]+'</b>');
+      if(vil) f.push('末位第 <b>'+vil[1]+'</b> 志愿');
+      if(plan) f.push('计划 <b>'+plan[1]+'</b> 人');
+      extra=f.join('　·　');
+    }
+    var sc=x?scopePub(x):'', fee=x?feePub(x,true):'';
     v.innerHTML='<div class="vt">第 '+mPos[1]+' 位</div><div class="vn">'+E(nm)+'</div>'
-      +(f.length?'<div style="font-size:11.5px;color:#5B6B80;margin-top:4px;line-height:1.85">'+f.join('　·　')+'</div>':'')
+      +(kpis?('<div class="v34-kpis" style="margin-top:5px">'+kpis+'</div>'):(extra?'<div style="font-size:11.5px;color:#5B6B80;margin-top:4px;line-height:1.85">'+extra+'</div>':''))
+      +(sc?'<div style="font-size:11px;color:#5B6B80;margin-top:5px;line-height:1.7">招生范围：'+E(sc)+'</div>':'')
+      +fee
       +bar('box');
     v.setAttribute('dz','1');
   }
@@ -3649,6 +3701,21 @@ render();
   }
 
   /* ---- 推荐三套 #b4：位号一律取单元格自带的真实志愿位 ---- */
+  function lockAssignedCell(c){
+    c.querySelectorAll('.v34-oneline,.v34-state,.v34-kpi.chance').forEach(function(e){ e.remove(); });
+    [].slice.call(c.querySelectorAll('div')).forEach(function(d){
+      if(d.querySelector('div')||d===c||d.querySelector('a')) return;
+      var tt=(d.textContent||'').trim();
+      if(/^W\s+[0-9]|你\s*[+\-]\d|三年均|把握|分差|达线率|估算|回放/.test(tt)&&d.parentNode) d.parentNode.removeChild(d);
+    });
+    if(!c.querySelector('.dlk')) c.insertAdjacentHTML('beforeend',bar('cell'));
+    c.setAttribute('dz','1');
+  }
+  function openCell(c,pos){
+    c.innerHTML='<div class="v34-row1"><span class="v34-pos">第 '+pos+' 位</span></div>'
+      +'<div class="dlk"><span class="dlk-s">未开放</span>第 '+pos+' 位：'+T.open+'</div>';
+    c.setAttribute('dz','1');
+  }
   function sanCells(){
     var cells=[].slice.call(document.querySelectorAll('#b4 .v34-cell'));
     cells.forEach(function(c){
@@ -3660,28 +3727,9 @@ render();
         pos=sibs.indexOf(c)+1;
       }
       var nb=c.querySelector('.v34-name');
-      var name=nb?nb.textContent.replace(/详情/g,'').replace(/\s+/g,' ').trim():'';
-      name=name.replace(/(公办|民办)$/,'　$1');
-      if(pos===1){
-        c.querySelectorAll('.v34-kpi.chance').forEach(function(e){ e.remove(); });
-        var st=c.querySelector('.v34-state'); if(st) st.remove();
-        var on=c.querySelector('.v34-oneline');
-        if(on) on.outerHTML=bar('cell');
-        if(nb){ nb.removeAttribute('onclick'); var go=nb.querySelector('.v34-go'); if(go) go.remove(); }
-        [].slice.call(c.querySelectorAll('div')).forEach(function(d){
-          if(d.querySelector('div')||d===c) return;
-          var t=(d.textContent||'').trim();
-          if(/^W\s+[0-9]|你\s*[+\-]\d|三年均|把握|分差/.test(t)&&d.parentNode) d.parentNode.removeChild(d);
-        });
-        if(!c.querySelector('.dlk')) c.insertAdjacentHTML('beforeend',bar('cell'));
-      }else if(pos===2){
-        c.innerHTML='<div class="v34-row1"><span class="v34-pos">第 '+pos+' 位</span>'
-          +'<span class="v34-name" style="cursor:default">'+E(name)+'</span></div>'+bar('cell');
-      }else{
-        c.innerHTML='<div class="v34-row1"><span class="v34-pos">第 '+pos+' 位</span></div>'
-          +'<div class="dlk"><span class="dlk-s">未开放</span>第 '+pos+' 位：'+T.open+'</div>';
-      }
-      c.setAttribute('dz','1');
+      var name=nb?nb.textContent.replace(/详情|公办|民办|民办公费班|中外合作[^<]*|综合高中|港澳台班/g,'').replace(/\s+/g,'').trim():'';
+      if(pos<=2&&name){ lockAssignedCell(c); }
+      else { openCell(c,pos); }
     });
   }
 
@@ -3716,16 +3764,20 @@ render();
   v34OpenCardDetail=function(id){
     var d=window.__v34DetailStore&&__v34DetailStore[id];
     if(!d){ return __od.apply(this,arguments); }
-    var h=d.html||'';
-    var line=/2026 线 (\d+)/.exec(h), last=/末位分 (\d+)/.exec(h), vil=/末位第 (\d+) 志愿/.exec(h), plan=/计划 (\d+) 人/.exec(h);
-    var off='<div style="line-height:1.95;font-size:12px;color:#3E4959">'
-      +(line?'2026 最低分 <b>'+line[1]+'</b> 分　':'')
-      +(last?'末位分 <b>'+last[1]+'</b>　':'')
-      +(vil?'末位志愿 <b>第 '+vil[1]+' 志愿</b>　':'')
-      +(plan?'计划 <b>'+plan[1]+'</b> 人':'')
-      +'</div>'
-      +'<div class="dlk"><span class="dlk-s">已锁</span>加权 W 与保守分差、外区名额占比与口径、近三年外区线、达线年数、估算把握、学校隶属推断、收费取证与完整说明：试用版锁定，正式版提供全文。</div>';
-    return v34Modal(d.title, off);
+    var x=findX(d.title), body='';
+    if(x){
+      body+='<div class="v34-kpis" style="margin-bottom:6px">'+factsKpis(x)+'</div>';
+      var sc=scopePub(x);
+      if(sc) body+='<div style="font-size:12px;color:#44506A;line-height:1.85;margin-top:4px"><b>招生范围：</b>'+E(sc)+'</div>';
+      var feeHtml=feePub(x,false);
+      body+=feeHtml;
+      body+='<div style="margin-top:10px;font-size:11px;color:#7A8598;line-height:1.8">以上为广州市招考办 2026 年公开录取与计划字段'+(feeHtml?'，收费摘自《2026 年报考指南》':'')+'；当年计划、收费与招生范围以官方最新公布为准。</div>';
+      body+='<div style="margin-top:6px"><a href="http://gzzk.gz.gov.cn/zkzz/zkxx/lnfs/content/post_10908375.html" target="_blank" rel="noopener" style="font-size:11.5px;color:#2C5F8A">2026 录取控制分数线（广州市招考办）</a></div>';
+    }else{
+      body+='<div style="font-size:12px;color:#44506A;line-height:1.8">该校官方字段以卡片与《2026 年报考指南》为准。</div>';
+    }
+    body+='<div class="dlk" style="margin-top:10px"><span class="dlk-s">已锁</span>加权 W 与保守分差、达线估算、近三年位次、2027 推算、逐位理由与回放路径属正式版内容。</div>';
+    return v34Modal(d.title,body);
   };
 
   var tmr=0;
